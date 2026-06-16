@@ -1,0 +1,722 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard Logístico - AMT01</title>
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <!-- Font Awesome para ícones -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: 'Segoe UI', Roboto, system-ui, sans-serif;
+    }
+
+    body {
+      background: #f4f7fc;
+      padding: 24px;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+    }
+
+    .dashboard {
+      max-width: 1440px;
+      width: 100%;
+      background: white;
+      border-radius: 32px;
+      box-shadow: 0 20px 60px rgba(0, 20, 40, 0.08);
+      padding: 28px 32px 40px;
+      transition: 0.2s;
+    }
+
+    /* cabeçalho */
+    .header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 28px;
+    }
+
+    .header h1 {
+      font-weight: 600;
+      font-size: 26px;
+      color: #0b2b4a;
+      letter-spacing: -0.3px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .header h1 i {
+      color: #1e6f9f;
+      font-size: 28px;
+    }
+
+    .header .sub {
+      color: #4a6a85;
+      font-weight: 400;
+      font-size: 14px;
+      background: #eef3f9;
+      padding: 6px 16px;
+      border-radius: 40px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .filtros {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px 20px;
+      background: #f8faff;
+      padding: 16px 20px;
+      border-radius: 24px;
+      margin-bottom: 28px;
+      align-items: flex-end;
+      border: 1px solid #e6edf5;
+    }
+
+    .filtro-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      flex: 1 0 140px;
+    }
+
+    .filtro-group label {
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      color: #3d5f7a;
+    }
+
+    .filtro-group select, .filtro-group input {
+      padding: 8px 14px;
+      border-radius: 40px;
+      border: 1px solid #d7e0e9;
+      background: white;
+      font-size: 14px;
+      color: #1a3347;
+      transition: 0.15s;
+      outline: none;
+      width: 100%;
+    }
+
+    .filtro-group select:focus, .filtro-group input:focus {
+      border-color: #1e6f9f;
+      box-shadow: 0 0 0 3px rgba(30, 111, 159, 0.15);
+    }
+
+    .btn-limpar {
+      background: #eef3f9;
+      border: none;
+      padding: 8px 22px;
+      border-radius: 40px;
+      font-weight: 500;
+      font-size: 14px;
+      color: #1e4b6b;
+      cursor: pointer;
+      transition: 0.15s;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-left: auto;
+      height: 42px;
+    }
+
+    .btn-limpar:hover {
+      background: #dce6f0;
+    }
+
+    /* KPI cards */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 18px;
+      margin-bottom: 30px;
+    }
+
+    .kpi-card {
+      background: white;
+      border-radius: 20px;
+      padding: 18px 20px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.02);
+      border: 1px solid #eaf0f6;
+      transition: 0.1s;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .kpi-card .label {
+      font-size: 13px;
+      font-weight: 500;
+      color: #4e6e89;
+      letter-spacing: 0.2px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .kpi-card .value {
+      font-size: 32px;
+      font-weight: 700;
+      color: #0b2b4a;
+      margin-top: 6px;
+      line-height: 1.2;
+    }
+
+    .kpi-card .value .small {
+      font-size: 18px;
+      font-weight: 400;
+      color: #4e6e89;
+      margin-left: 4px;
+    }
+
+    .kpi-card.danger .value {
+      color: #c44536;
+    }
+    .kpi-card.warning .value {
+      color: #b8860b;
+    }
+    .kpi-card.success .value {
+      color: #1f7b4d;
+    }
+
+    .kpi-card .trend {
+      font-size: 13px;
+      margin-top: 6px;
+      color: #4a6a85;
+    }
+
+    /* gráficos e tabelas */
+    .row-2col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
+      margin-bottom: 28px;
+    }
+
+    .card-chart {
+      background: white;
+      border-radius: 20px;
+      border: 1px solid #eaf0f6;
+      padding: 18px 18px 12px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.01);
+    }
+
+    .card-chart h3 {
+      font-weight: 600;
+      font-size: 16px;
+      color: #1f405b;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .card-chart h3 i {
+      color: #1e6f9f;
+      font-size: 18px;
+    }
+
+    .chart-wrapper {
+      position: relative;
+      height: 200px;
+    }
+
+    .table-wrapper {
+      overflow-x: auto;
+      border-radius: 16px;
+      border: 1px solid #eaf0f6;
+      background: white;
+      margin-top: 6px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+      min-width: 500px;
+    }
+
+    th {
+      background: #f5f9ff;
+      color: #1f405b;
+      font-weight: 600;
+      padding: 12px 14px;
+      text-align: left;
+      border-bottom: 1px solid #dce6f0;
+    }
+
+    td {
+      padding: 11px 14px;
+      border-bottom: 1px solid #eef3f9;
+      color: #1a3347;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 3px 12px;
+      border-radius: 40px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .badge.atrasado {
+      background: #fde8e5;
+      color: #b13e2e;
+    }
+    .badge.noPrazo {
+      background: #dff0e6;
+      color: #1a6e42;
+    }
+    .badge.critico {
+      background: #fad1c7;
+      color: #a13222;
+    }
+
+    .rank-list {
+      list-style: none;
+      padding: 0;
+      margin: 6px 0 0;
+    }
+    .rank-list li {
+      display: flex;
+      justify-content: space-between;
+      padding: 7px 0;
+      border-bottom: 1px solid #f0f5fa;
+      font-size: 14px;
+    }
+    .rank-list li:last-child {
+      border-bottom: none;
+    }
+    .rank-list .name {
+      font-weight: 500;
+      color: #1f405b;
+    }
+    .rank-list .value {
+      font-weight: 600;
+      color: #0b2b4a;
+    }
+    .rank-list .highlight {
+      background: #fff1e0;
+      padding: 0 8px;
+      border-radius: 20px;
+      color: #b45f2a;
+    }
+
+    .flex-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 24px;
+      margin-top: 10px;
+    }
+    .flex-row .card-chart {
+      flex: 1 1 240px;
+    }
+
+    .alert-box {
+      background: #fff8f0;
+      border-left: 6px solid #e67e22;
+      padding: 12px 18px;
+      border-radius: 16px;
+      margin: 18px 0 10px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .alert-box i {
+      color: #e67e22;
+      font-size: 22px;
+    }
+    .alert-box .text {
+      font-weight: 500;
+      color: #3d3d3d;
+    }
+    .alert-box .strong {
+      font-weight: 700;
+      color: #b45f2a;
+    }
+
+    .explicacao {
+      margin-top: 36px;
+      border-top: 2px dashed #d7e0e9;
+      padding-top: 28px;
+      background: #fafdff;
+      border-radius: 24px;
+      padding: 24px 28px;
+    }
+
+    .explicacao h3 {
+      font-size: 18px;
+      font-weight: 600;
+      color: #0b2b4a;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .explicacao p, .explicacao li {
+      color: #2d4b66;
+      line-height: 1.6;
+      font-size: 15px;
+    }
+
+    .explicacao ul {
+      padding-left: 24px;
+      margin-top: 6px;
+    }
+
+    @media (max-width: 800px) {
+      .row-2col {
+        grid-template-columns: 1fr;
+      }
+      .dashboard {
+        padding: 16px;
+      }
+      .filtros {
+        flex-direction: column;
+        align-items: stretch;
+      }
+      .btn-limpar {
+        margin-left: 0;
+        justify-content: center;
+      }
+    }
+  </style>
+</head>
+<body>
+<div class="dashboard" id="app">
+
+  <!-- cabeçalho -->
+  <div class="header">
+    <h1><i class="fas fa-truck-fast"></i> Monitor Logístico</h1>
+    <span class="sub"><i class="fas fa-clock"></i> Dados atualizados • amostra</span>
+  </div>
+
+  <!-- filtros -->
+  <div class="filtros">
+    <div class="filtro-group">
+      <label for="filtroTransportadora"><i class="fas fa-building"></i> Transportadora</label>
+      <select id="filtroTransportadora"><option value="todas">Todas</option></select>
+    </div>
+    <div class="filtro-group">
+      <label for="filtroRegiao"><i class="fas fa-map-pin"></i> Região</label>
+      <select id="filtroRegiao"><option value="todas">Todas</option></select>
+    </div>
+    <div class="filtro-group">
+      <label for="filtroStatus"><i class="fas fa-check-circle"></i> Status</label>
+      <select id="filtroStatus"><option value="todos">Todos</option><option value="atrasado">Atrasados</option><option value="noPrazo">No prazo</option></select>
+    </div>
+    <button class="btn-limpar" id="limparFiltros"><i class="fas fa-undo-alt"></i> Limpar</button>
+  </div>
+
+  <!-- KPI -->
+  <div class="kpi-grid" id="kpiContainer">
+    <div class="kpi-card"><span class="label"><i class="fas fa-box"></i> Total entregas</span><span class="value" id="totalEntregas">0</span></div>
+    <div class="kpi-card danger"><span class="label"><i class="fas fa-exclamation-triangle"></i> Atrasadas</span><span class="value" id="totalAtrasadas">0</span></div>
+    <div class="kpi-card warning"><span class="label"><i class="fas fa-percent"></i> % Atraso</span><span class="value" id="percentAtraso">0%</span></div>
+    <div class="kpi-card success"><span class="label"><i class="fas fa-flag"></i> Maior atraso (dias)</span><span class="value" id="maiorAtraso">0</span></div>
+  </div>
+
+  <!-- alerta crítico -->
+  <div id="alertaCritico" class="alert-box" style="display:none;">
+    <i class="fas fa-bell"></i>
+    <span class="text"><span class="strong">Atenção:</span> Entrega com atraso crítico (≥ 5 dias além do prazo) identificada. Priorize a transportadora <span id="alertaTransportadora"></span> na região <span id="alertaRegiao"></span>.</span>
+  </div>
+
+  <!-- gráficos 2 colunas -->
+  <div class="row-2col">
+    <div class="card-chart">
+      <h3><i class="fas fa-chart-bar"></i> Atrasos por transportadora</h3>
+      <div class="chart-wrapper"><canvas id="chartTransportadora"></canvas></div>
+    </div>
+    <div class="card-chart">
+      <h3><i class="fas fa-map"></i> Atrasos por região</h3>
+      <div class="chart-wrapper"><canvas id="chartRegiao"></canvas></div>
+    </div>
+  </div>
+
+  <!-- tabela + ranking -->
+  <div class="row-2col" style="margin-bottom:0;">
+    <div class="card-chart">
+      <h3><i class="fas fa-list-ul"></i> Entregas detalhadas</h3>
+      <div class="table-wrapper" id="tabelaEntregas">
+        <table>
+          <thead><tr><th>ID</th><th>Transportadora</th><th>Região</th><th>Prazo</th><th>Real</th><th>Status</th></tr></thead>
+          <tbody id="tbodyEntregas"></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="card-chart">
+      <h3><i class="fas fa-sort-amount-down"></i> Ranking de atraso (top críticos)</h3>
+      <ul class="rank-list" id="rankList">
+        <li style="color:#6a8aa5;">Nenhum dado</li>
+      </ul>
+      <div style="margin-top:12px;font-size:13px;color:#4e6e89;"><i class="fas fa-info-circle"></i> Ordenado por dias de atraso (maior → menor)</div>
+    </div>
+  </div>
+
+  <!-- explicação da lógica -->
+  <div class="explicacao">
+    <h3><i class="fas fa-lightbulb"></i> Lógica de construção e análise</h3>
+    <p><strong>Critério de atraso:</strong> entrega atrasada se <code>dias_reais > prazo_dias</code>. O atraso é calculado como <code>dias_reais - prazo_dias</code> (para positivos).</p>
+    <ul>
+      <li><strong>Indicadores:</strong> total de entregas, total atrasadas, percentual de atraso e maior atraso em dias (filtrados dinamicamente).</li>
+      <li><strong>Gráficos:</strong> barras verticais mostrando a <strong>quantidade de atrasos</strong> por transportadora e por região, permitindo comparar rapidamente.</li>
+      <li><strong>Tabela detalhada:</strong> exibe cada entrega com seu status (atrasado/no prazo), com destaque visual (badges).</li>
+      <li><strong>Ranking de criticidade:</strong> lista as entregas com maior número de dias de atraso, priorizando as mais problemáticas (top 3 ou mais).</li>
+      <li><strong>Alerta crítico:</strong> destaca automaticamente se houver entrega com atraso ≥ 5 dias, indicando transportadora e região para ação imediata.</li>
+      <li><strong>Filtros:</strong> por transportadora, região e status (todos, atrasados, no prazo), com botão para limpar. Todos os elementos reagem em tempo real.</li>
+      <li><strong>Organização estratégica:</strong> KPIs no topo, gráficos comparativos no centro, tabela e ranking lado a lado para análise detalhada e priorização.</li>
+    </ul>
+    <p style="margin-top:8px;"><i class="fas fa-database" style="color:#1e6f9f;"></i> Base amostral de 10 entregas. O dashboard é totalmente funcional e permite aos gestores identificar rapidamente transportadoras e regiões críticas, além de priorizar entregas problemáticas.</p>
+  </div>
+</div>
+
+<script>
+  (function() {
+    // Dados originais
+    const dadosOriginais = [
+      { id: 301, transportadora: 'RotaMax', regiao: 'Sudeste', prazo: 3, real: 7 },
+      { id: 302, transportadora: 'ViaCargo', regiao: 'Sul', prazo: 5, real: 5 },
+      { id: 303, transportadora: 'FlashLog', regiao: 'Nordeste', prazo: 4, real: 9 },
+      { id: 304, transportadora: 'RotaMax', regiao: 'Norte', prazo: 6, real: 4 },
+      { id: 305, transportadora: 'ViaCargo', regiao: 'Centro-Oeste', prazo: 2, real: 6 },
+      { id: 306, transportadora: 'FlashLog', regiao: 'Sul', prazo: 5, real: 12 },
+      { id: 307, transportadora: 'RotaMax', regiao: 'Sul', prazo: 6, real: 9 },
+      { id: 308, transportadora: 'ViaCargo', regiao: 'Sudeste', prazo: 3, real: 4 },
+      { id: 309, transportadora: 'FlashLog', regiao: 'Norte', prazo: 5, real: 5 },
+      { id: 310, transportadora: 'ViaCargo', regiao: 'Nordeste', prazo: 4, real: 8 }
+    ];
+
+    // Referências DOM
+    const tbody = document.getElementById('tbodyEntregas');
+    const totalEntregas = document.getElementById('totalEntregas');
+    const totalAtrasadas = document.getElementById('totalAtrasadas');
+    const percentAtraso = document.getElementById('percentAtraso');
+    const maiorAtraso = document.getElementById('maiorAtraso');
+    const rankList = document.getElementById('rankList');
+    const alertaCritico = document.getElementById('alertaCritico');
+    const alertaTransportadora = document.getElementById('alertaTransportadora');
+    const alertaRegiao = document.getElementById('alertaRegiao');
+
+    const filtroTransp = document.getElementById('filtroTransportadora');
+    const filtroRegiao = document.getElementById('filtroRegiao');
+    const filtroStatus = document.getElementById('filtroStatus');
+    const limparBtn = document.getElementById('limparFiltros');
+
+    // gráficos
+    let chartTransportadora = null;
+    let chartRegiao = null;
+
+    // preencher selects
+    function preencherSelects() {
+      const transportadoras = [...new Set(dadosOriginais.map(d => d.transportadora))];
+      const regioes = [...new Set(dadosOriginais.map(d => d.regiao))];
+      const selTransp = filtroTransp;
+      const selRegiao = filtroRegiao;
+      selTransp.innerHTML = '<option value="todas">Todas</option>';
+      transportadoras.forEach(t => {
+        selTransp.innerHTML += `<option value="${t}">${t}</option>`;
+      });
+      selRegiao.innerHTML = '<option value="todas">Todas</option>';
+      regioes.forEach(r => {
+        selRegiao.innerHTML += `<option value="${r}">${r}</option>`;
+      });
+    }
+    preencherSelects();
+
+    // função principal de filtragem e atualização
+    function atualizarDashboard() {
+      const filtroTranspVal = filtroTransp.value;
+      const filtroRegiaoVal = filtroRegiao.value;
+      const filtroStatusVal = filtroStatus.value;
+
+      // Filtrar dados
+      let dados = dadosOriginais.filter(d => {
+        let ok = true;
+        if (filtroTranspVal !== 'todas' && d.transportadora !== filtroTranspVal) ok = false;
+        if (filtroRegiaoVal !== 'todas' && d.regiao !== filtroRegiaoVal) ok = false;
+        if (filtroStatusVal === 'atrasado') {
+          if (d.real <= d.prazo) ok = false;
+        } else if (filtroStatusVal === 'noPrazo') {
+          if (d.real > d.prazo) ok = false;
+        }
+        return ok;
+      });
+
+      // Calcular atrasos
+      const entregasComAtraso = dados.map(d => {
+        const atraso = d.real > d.prazo ? d.real - d.prazo : 0;
+        return { ...d, atraso };
+      });
+
+      // KPIs
+      const total = entregasComAtraso.length;
+      const atrasadas = entregasComAtraso.filter(d => d.atraso > 0);
+      const qtdAtrasadas = atrasadas.length;
+      const pct = total === 0 ? 0 : (qtdAtrasadas / total) * 100;
+      const maior = atrasadas.length > 0 ? Math.max(...atrasadas.map(d => d.atraso)) : 0;
+
+      totalEntregas.textContent = total;
+      totalAtrasadas.textContent = qtdAtrasadas;
+      percentAtraso.textContent = pct.toFixed(1) + '%';
+      maiorAtraso.textContent = maior > 0 ? maior + ' d' : '0';
+
+      // Alerta crítico (atraso >= 5)
+      const criticas = atrasadas.filter(d => d.atraso >= 5);
+      if (criticas.length > 0) {
+        const c = criticas[0]; // pega a primeira crítica para exibir
+        alertaTransportadora.textContent = c.transportadora;
+        alertaRegiao.textContent = c.regiao;
+        alertaCritico.style.display = 'flex';
+      } else {
+        alertaCritico.style.display = 'none';
+      }
+
+      // Tabela
+      tbody.innerHTML = '';
+      entregasComAtraso.forEach(d => {
+        const status = d.atraso > 0 ? 'atrasado' : 'noPrazo';
+        const label = d.atraso > 0 ? 'Atrasado' : 'No prazo';
+        const badgeClass = d.atraso > 0 ? 'atrasado' : 'noPrazo';
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${d.id}</td>
+          <td>${d.transportadora}</td>
+          <td>${d.regiao}</td>
+          <td>${d.prazo}</td>
+          <td>${d.real}</td>
+          <td><span class="badge ${badgeClass}">${label}</span></td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      // Ranking de atraso (ordenado decrescente)
+      const rank = atrasadas.slice().sort((a,b) => b.atraso - a.atraso);
+      rankList.innerHTML = '';
+      if (rank.length === 0) {
+        rankList.innerHTML = '<li style="color:#6a8aa5;">Nenhum atraso no filtro atual</li>';
+      } else {
+        rank.slice(0, 5).forEach((d, idx) => {
+          const li = document.createElement('li');
+          const dias = d.atraso;
+          let highlightClass = '';
+          if (dias >= 5) highlightClass = 'highlight';
+          li.innerHTML = `<span class="name">${d.id} - ${d.transportadora}</span><span class="value ${highlightClass}">${dias} dia${dias>1?'s':''}</span>`;
+          rankList.appendChild(li);
+        });
+      }
+
+      // Atualizar gráficos
+      atualizarGraficos(entregasComAtraso);
+    }
+
+    // gráficos
+    function atualizarGraficos(dados) {
+      // por transportadora - contagem de atrasos
+      const transpMap = {};
+      dados.forEach(d => {
+        if (d.atraso > 0) {
+          transpMap[d.transportadora] = (transpMap[d.transportadora] || 0) + 1;
+        }
+      });
+      const labelsTransp = Object.keys(transpMap);
+      const valuesTransp = Object.values(transpMap);
+
+      // por região
+      const regiaoMap = {};
+      dados.forEach(d => {
+        if (d.atraso > 0) {
+          regiaoMap[d.regiao] = (regiaoMap[d.regiao] || 0) + 1;
+        }
+      });
+      const labelsRegiao = Object.keys(regiaoMap);
+      const valuesRegiao = Object.values(regiaoMap);
+
+      // destrói gráficos anteriores
+      if (chartTransportadora) chartTransportadora.destroy();
+      if (chartRegiao) chartRegiao.destroy();
+
+      const ctx1 = document.getElementById('chartTransportadora').getContext('2d');
+      const ctx2 = document.getElementById('chartRegiao').getContext('2d');
+
+      const corBase = '#1e6f9f';
+      const corSec = '#e67e22';
+
+      chartTransportadora = new Chart(ctx1, {
+        type: 'bar',
+        data: {
+          labels: labelsTransp.length ? labelsTransp : ['Sem dados'],
+          datasets: [{
+            label: 'Entregas atrasadas',
+            data: labelsTransp.length ? valuesTransp : [0],
+            backgroundColor: labelsTransp.length ? '#1e6f9f' : '#b0c7db',
+            borderRadius: 6,
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } }
+        }
+      });
+
+      chartRegiao = new Chart(ctx2, {
+        type: 'bar',
+        data: {
+          labels: labelsRegiao.length ? labelsRegiao : ['Sem dados'],
+          datasets: [{
+            label: 'Atrasos por região',
+            data: labelsRegiao.length ? valuesRegiao : [0],
+            backgroundColor: labelsRegiao.length ? '#e67e22' : '#b0c7db',
+            borderRadius: 6,
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } }
+        }
+      });
+    }
+
+    // eventos
+    filtroTransp.addEventListener('change', atualizarDashboard);
+    filtroRegiao.addEventListener('change', atualizarDashboard);
+    filtroStatus.addEventListener('change', atualizarDashboard);
+    limparBtn.addEventListener('click', function() {
+      filtroTransp.value = 'todas';
+      filtroRegiao.value = 'todas';
+      filtroStatus.value = 'todos';
+      atualizarDashboard();
+    });
+
+    // inicializar
+    atualizarDashboard();
+
+    // ajuste de resize dos gráficos (opcional)
+    window.addEventListener('resize', function() {
+      // não necessário com chart.js responsive
+    });
+
+  })();
+</script>
+
+</body>
+</html>
